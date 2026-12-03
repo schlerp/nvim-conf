@@ -35,6 +35,7 @@ require("copilot").setup({
         markdown = false,
         help = false,
         gitrebase = false,
+        gitcommit = true,
         hgcommit = false,
         svn = false,
         cvs = false,
