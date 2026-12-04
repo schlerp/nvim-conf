@@ -99,7 +99,7 @@ checkout_branch() {
 
     if [[ $targetTag != 0 ]]; then
         # a specific tag was set, make sure it exists
-        if [ $(git tag -l "$targetTag") ]; then
+        if [ -n "$(git tag -l "$targetTag")" ]; then
             msg "${GREEN}Checking out ${targetTag}...${NOFORMAT}"
             git checkout "$targetTag"
         else
