@@ -22,7 +22,7 @@ LUAROCKS_BIN ?= $(HOME)/.luarocks/bin
 BUSTED := $(LUAROCKS_BIN)/busted --lua=$(LUAROCKS_BIN)/nlua
 LUA_DIRS := nvim tests
 
-.PHONY: test lint fmt fmt-check typecheck test-unit test-integration plugins deps clean
+.PHONY: test lint fmt fmt-check typecheck test-unit test-integration plugins update-plugins deps clean
 
 test: fmt-check lint typecheck test-unit test-integration
 
@@ -53,6 +53,10 @@ $(XDG_CONFIG_HOME)/nvim:
 # install plugins only, pinned by nvim/lazy-lock.json
 plugins: $(XDG_CONFIG_HOME)/nvim
 	nvim --headless -l tests/bootstrap.lua plugins
+
+# update every plugin and rewrite nvim/lazy-lock.json
+update-plugins: $(XDG_CONFIG_HOME)/nvim
+	nvim --headless -l tests/bootstrap.lua update
 
 # plugins, plus Mason tools and treesitter parsers
 deps: $(XDG_CONFIG_HOME)/nvim

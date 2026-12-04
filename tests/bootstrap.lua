@@ -8,9 +8,11 @@ local child = require("child")
 
 local nvim = child.start({ timeout = 600000 })
 
-local function step(name, code)
+local function step(name, ...)
+    local args = { ... }
+    local code = table.remove(args)
     io.stdout:write("==> " .. name .. "\n")
-    local ok, err = pcall(nvim.lua, nvim, code)
+    local ok, err = pcall(nvim.lua, nvim, code, unpack(args))
     if not ok then
         io.stderr:write(
             "bootstrap step failed: " .. name .. "\n" .. tostring(err) .. "\n"
@@ -23,12 +25,16 @@ end
 -- install/restore plugins, pinned by the lockfile when it exists
 step(
     "plugins",
+    arg[1] == "update" and "update" or "restore",
     [[
     -- install plugins that are missing (new ones honour their `version`),
     -- then pin everything to the lockfile
     require("lazy").install({ wait = true, show = false })
     local lock = vim.fn.stdpath("config") .. "/lazy-lock.json"
-    if vim.uv.fs_stat(lock) then
+    if ... == "update" then
+        -- move every plugin to its newest allowed version and rewrite the lockfile
+        require("lazy").update({ wait = true, show = false })
+    elseif vim.uv.fs_stat(lock) then
         require("lazy").restore({ wait = true, show = false })
     end
     require("lazy").load({ plugins = vim.tbl_keys(require("lazy.core.config").plugins) })
@@ -52,7 +58,7 @@ step(
     ]]
 )
 
-if arg[1] == "plugins" then
+if arg[1] == "plugins" or arg[1] == "update" then
     nvim:stop()
     io.stdout:write("==> done (plugins only)\n")
     return
