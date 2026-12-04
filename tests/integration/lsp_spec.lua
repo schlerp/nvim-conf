@@ -1,0 +1,55 @@
+-- Open a fixture for each language and check its LSP servers attach.
+
+local child = require("child")
+
+local fixtures = TEST_ROOT .. "/tests/fixtures/"
+
+-- language fixture -> LSP clients that should attach to it
+local expected = {
+    ["sample.py"] = { "ruff", "ty" },
+    ["sample.lua"] = { "lua_ls" },
+    ["sample.sh"] = { "bashls" },
+}
+
+local attached_clients = [[
+    local names = {}
+    for _, client in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
+        table.insert(names, client.name)
+    end
+    table.sort(names)
+    return names
+]]
+
+describe("lsp", function()
+    local nvim
+
+    before_each(function() nvim = child.start() end)
+    after_each(function() nvim:stop() end)
+
+    for fixture, servers in pairs(expected) do
+        it(fixture .. " attaches " .. table.concat(servers, ", "), function()
+            nvim:edit(fixtures .. fixture)
+            local names = nvim:wait_for(
+                ("local names = (function() %s end)(); return #names >= %d and names"):format(
+                    attached_clients,
+                    #servers
+                ),
+                30000
+            )
+            assert.are.same(servers, names or nvim:lua(attached_clients))
+        end)
+    end
+
+    it("reports ty type errors in python", function()
+        nvim:edit(fixtures .. "sample.py")
+        local found = nvim:wait_for(
+            [[
+            for _, d in ipairs(vim.diagnostic.get(0)) do
+                if d.source == "ty" then return d.message end
+            end
+            ]],
+            30000
+        )
+        assert.is_not_nil(found, "no diagnostic from ty")
+    end)
+end)
