@@ -36,7 +36,7 @@
 ---@field custom_lang_defs LanguageDefinition[] A list of custom language definitions
 
 ---@class KeymapDefinition
----@field mode NvimMode The mode this keymap will be mapped to
+---@field mode NvimMode | NvimMode[] The mode(s) this keymap will be mapped to
 ---@field keys string The actual keys that will be mapped
 ---@field command string | function The command string or function to be ran when `keys` are pressed
 ---@field opts table | nil The options to be passed into `vim.keymap.set()`

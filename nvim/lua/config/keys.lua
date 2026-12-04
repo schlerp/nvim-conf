@@ -123,8 +123,7 @@ M.keymaps = {
         mode = "n",
         keys = "gr",
         command = function() require("snacks").picker.lsp_references() end,
-        nowait = true,
-        opts = { desc = "References" },
+        opts = { desc = "References", nowait = true },
     },
     {
         mode = "n",
@@ -153,7 +152,7 @@ M.keymaps = {
     -- gitsigns
     {
         mode = "n",
-        keys = "<leader>gb",
+        keys = "<leader>gB",
         command = function() require("gitsigns").toggle_current_line_blame() end,
         opts = { desc = "Toggle current line git blame" },
     },
@@ -210,72 +209,6 @@ if config.use_kraken then
         keys = "<leader>kn",
         command = "<cmd>KAddTestFile<cr>",
         opts = { desc = "Add test file for current file (kraken-core)" },
-    })
-end
-
--- add opencode.nvim keymaps
-if config.use_copilot then
-    table.insert(M.keymaps, {
-        mode = "n",
-        keys = "<leader>oA",
-        command = function() require("opencode").ask() end,
-        opts = { desc = "Ask opencode" },
-    })
-    table.insert(M.keymaps, {
-        mode = "n",
-        keys = "<leader>oa",
-        command = function() require("opencode").ask("@cursor: ") end,
-        opts = { desc = "Ask opencode about this" },
-    })
-    table.insert(M.keymaps, {
-        mode = "v",
-        keys = "<leader>oa",
-        command = function() require("opencode").ask("@selection: ") end,
-        opts = { desc = "Ask opencode about selection" },
-    })
-    table.insert(M.keymaps, {
-        mode = "n",
-        keys = "<leader>ot",
-        command = function() require("opencode").toggle() end,
-        opts = { desc = "Toggle embedded opencode" },
-    })
-    table.insert(M.keymaps, {
-        mode = "n",
-        keys = "<leader>on",
-        command = function() require("opencode").command("session_new") end,
-        opts = { desc = "New session" },
-    })
-    table.insert(M.keymaps, {
-        mode = "n",
-        keys = "<leader>oy",
-        command = function() require("opencode").command("messages_copy") end,
-        opts = { desc = "Copy last message" },
-    })
-    table.insert(M.keymaps, {
-        mode = "n",
-        keys = "<S-C-u>",
-        command = function() require("opencode").command("messages_half_page_up") end,
-        opts = { desc = "Scroll messages up" },
-    })
-    table.insert(M.keymaps, {
-        mode = "n",
-        keys = "<S-C-d>",
-        command = function() require("opencode").command("messages_half_page_down") end,
-        opts = { desc = "Scroll messages down" },
-    })
-    table.insert(M.keymaps, {
-        mode = { "n", "v" },
-        keys = "<leader>op",
-        command = function() require("opencode").select_prompt() end,
-        opts = { desc = "Select prompt" },
-    })
-    table.insert(M.keymaps, {
-        mode = "n",
-        keys = "<leader>oe",
-        command = function()
-            require("opencode").prompt("Explain @cursor and its context")
-        end,
-        opts = { desc = "Explain code near cursor" },
     })
 end
 

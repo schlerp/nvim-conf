@@ -67,6 +67,35 @@ describe("startup", function()
         assert.are.same({}, failures)
     end)
 
+    -- catches calls into plugins that are not installed, e.g. keymaps that
+    -- `require("some-plugin")` only when pressed
+    it("every require() in the config resolves to a module", function()
+        local missing = nvim:lua([[
+            require("lazy").load({ plugins = vim.tbl_keys(require("lazy.core.config").plugins) })
+            local features = require("core.config").feature_config
+            local optional = { kraken = not features.use_kraken }
+            local root = vim.fn.stdpath("config") .. "/lua/"
+            local missing, seen = {}, {}
+            for _, file in ipairs(vim.fn.globpath(root, "**/*.lua", false, true)) do
+                local text = table.concat(vim.fn.readfile(file), "\n")
+                for name in text:gmatch("require%(%s*[\"']([%w%._%-]+)[\"']%s*%)") do
+                    local top = name:match("^[^%.]+")
+                    if not seen[name] and not optional[top] then
+                        seen[name] = true
+                        local found = package.loaded[name] ~= nil
+                            or #vim.loader.find(name) > 0
+                        if not found then
+                            table.insert(missing, file:sub(#root + 1) .. ": " .. name)
+                        end
+                    end
+                end
+            end
+            table.sort(missing)
+            return missing
+        ]])
+        assert.are.same({}, missing)
+    end)
+
     it("defines the configured keymaps", function()
         local missing = nvim:lua([[
             local missing = {}
