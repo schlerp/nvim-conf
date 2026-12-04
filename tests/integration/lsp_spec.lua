@@ -40,6 +40,21 @@ describe("lsp", function()
         end)
     end
 
+    it("starts one client per server", function()
+        nvim:edit(fixtures .. "sample.py")
+        nvim:wait_for("return #vim.lsp.get_clients({ bufnr = 0 }) >= 2", 30000)
+        local counts = nvim:lua([[
+            local counts = {}
+            for _, client in ipairs(vim.lsp.get_clients()) do
+                counts[client.name] = (counts[client.name] or 0) + 1
+            end
+            return counts
+        ]])
+        for name, count in pairs(counts) do
+            assert.are.equal(1, count, name .. " has " .. count .. " clients")
+        end
+    end)
+
     it("reports ty type errors in python", function()
         nvim:edit(fixtures .. "sample.py")
         local found = nvim:wait_for(
