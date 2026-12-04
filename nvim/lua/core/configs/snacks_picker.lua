@@ -1,7 +1,5 @@
 --- Dynamically calculate truncate width based on current window size
-local function get_truncate_width()
-    return (vim.api.nvim_win_get_width(0) * 0.4) - 15
-end
+local function get_truncate_width() return (vim.api.nvim_win_get_width(0) * 0.4) - 15 end
 
 ---@class snacks.picker.Config
 return {

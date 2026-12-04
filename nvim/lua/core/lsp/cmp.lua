@@ -1,4 +1,3 @@
-local lspkind = require("lspkind")
 local cmp = require("cmp")
 
 local select_opts = { behavior = cmp.SelectBehavior.Select }
@@ -56,7 +55,6 @@ cmp.setup({
 
         ["<C-e>"] = cmp.mapping.abort(),
         ["<CR>"] = cmp.mapping.confirm({ select = true }),
-
 
         ["<Tab>"] = cmp.mapping(function(fallback)
             local col = vim.fn.col(".") - 1
