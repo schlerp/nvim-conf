@@ -1,97 +1,80 @@
+-- nvim-treesitter `main` branch: it only installs parsers and queries.
+-- Highlighting and indent are switched on per buffer below, and text objects
+-- come from nvim-treesitter-textobjects (also `main`).
 local lang_configs = require("core.langs.init")
 
-local lang_names = {}
+-- filetypes where treesitter indent is worse than the built-in indent
+local no_ts_indent = { python = true, yaml = true }
+
+local parsers = {}
 for _, config in pairs(lang_configs) do
-    local treesitter_lang = config.lang_name
+    local parser = config.treesitter_lang or config.lang_name
     if config.treesitter_lang ~= nil then
-        treesitter_lang = config.treesitter_lang
-        vim.treesitter.language.register(treesitter_lang, config.lang_name)
+        vim.treesitter.language.register(parser, config.lang_name)
     end
-    table.insert(lang_names, treesitter_lang)
+    table.insert(parsers, parser)
 end
 
-require("nvim-treesitter.configs").setup({
-    ensure_installed = lang_names,
-    highlight = { enable = true },
-    indent = {
-        enable = true,
-        disable = { "python", "yaml" },
-    },
-    textobjects = {
+-- async, and a no-op for parsers that are already installed
+require("nvim-treesitter").install(parsers)
 
-        select = {
-            enable = true,
+-- start treesitter for any buffer whose filetype has a parser installed
+-- (same as `highlight.enable = true` on the old branch)
+vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("treesitter_start", { clear = true }),
+    callback = function(args)
+        local lang = vim.treesitter.language.get_lang(args.match)
+        if not lang or not vim.treesitter.language.add(lang) then return end
+        if not pcall(vim.treesitter.start, args.buf, lang) then return end
+        if not no_ts_indent[args.match] then
+            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
+    end,
+})
 
-            -- Automatically jump forward to textobj, similar to targets.vim
-            lookahead = true,
-
-            keymaps = {
-                -- You can use the capture groups defined in textobjects.scm
-                ["af"] = "@function.outer",
-                ["if"] = "@function.inner",
-                ["ac"] = "@class.outer",
-                -- You can optionally set descriptions to the mappings (used in the desc parameter of
-                -- nvim_buf_set_keymap) which plugins like which-key display
-                ["ic"] = {
-                    query = "@class.inner",
-                    desc = "Select inner part of a class region",
-                },
-                -- You can also use captures from other query groups like `locals.scm`
-                ["as"] = {
-                    query = "@scope",
-                    query_group = "locals",
-                    desc = "Select language scope",
-                },
-            },
-            -- You can choose the select mode (default is charwise 'v')
-            --
-            -- Can also be a function which gets passed a table with the keys
-            -- * query_string: eg '@function.inner'
-            -- * method: eg 'v' or 'o'
-            -- and should return the mode ('v', 'V', or '<c-v>') or a table
-            -- mapping query_strings to modes.
-            selection_modes = {
-                ["@parameter.outer"] = "v", -- charwise
-                ["@function.outer"] = "V", -- linewise
-                ["@class.outer"] = "<c-v>", -- blockwise
-            },
-            -- If you set this to `true` (default is `false`) then any textobject is
-            -- extended to include preceding or succeeding whitespace. Succeeding
-            -- whitespace has priority in order to act similarly to eg the built-in
-            -- `ap`.
-            --
-            -- Can also be a function which gets passed a table with the keys
-            -- * query_string: eg '@function.inner'
-            -- * selection_mode: eg 'v'
-            -- and should return true of false
-            include_surrounding_whitespace = true,
+require("nvim-treesitter-textobjects").setup({
+    select = {
+        -- jump forward to the next text object, like targets.vim
+        lookahead = true,
+        selection_modes = {
+            ["@parameter.outer"] = "v", -- charwise
+            ["@function.outer"] = "V", -- linewise
+            ["@class.outer"] = "<c-v>", -- blockwise
         },
-        lsp_interop = {
-            enable = true,
-            border = "none",
-            floating_preview_opts = {},
-            peek_definition_code = {
-                ["<leader>df"] = "@function.outer",
-                ["<leader>dF"] = "@class.outer",
-            },
-        },
-        swap = {
-            enable = true,
-            swap_next = {
-                ["<leader>a"] = "@parameter.inner",
-            },
-            swap_previous = {
-                ["<leader>A"] = "@parameter.inner",
-            },
-        },
-    },
-    textsubjects = {
-        enable = true,
-        prev_selection = ",", -- (Optional) keymap to select the previous selection
-        keymaps = {
-            ["."] = "textsubjects-smart",
-            [";"] = "textsubjects-container-outer",
-            ["i;"] = "textsubjects-container-inner",
-        },
+        include_surrounding_whitespace = true,
     },
 })
+
+local select = function(query, group)
+    return function()
+        require("nvim-treesitter-textobjects.select").select_textobject(
+            query,
+            group or "textobjects"
+        )
+    end
+end
+
+for keys, def in pairs({
+    af = { "@function.outer", desc = "Select outer function" },
+    ["if"] = { "@function.inner", desc = "Select inner function" },
+    ac = { "@class.outer", desc = "Select outer class" },
+    ic = { "@class.inner", desc = "Select inner part of a class region" },
+    as = { "@local.scope", "locals", desc = "Select language scope" },
+}) do
+    vim.keymap.set({ "x", "o" }, keys, select(def[1], def[2]), { desc = def.desc })
+end
+
+vim.keymap.set(
+    "n",
+    "<leader>a",
+    function() require("nvim-treesitter-textobjects.swap").swap_next("@parameter.inner") end,
+    { desc = "Swap parameter with next" }
+)
+vim.keymap.set(
+    "n",
+    "<leader>A",
+    function()
+        require("nvim-treesitter-textobjects.swap").swap_previous("@parameter.inner")
+    end,
+    { desc = "Swap parameter with previous" }
+)
