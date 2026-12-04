@@ -36,5 +36,5 @@ require("lualine").setup({
         lualine_y = {},
         lualine_z = {},
     },
-    extensions = { "quickfix", "lazy", "toggleterm", "mason" },
+    extensions = { "quickfix", "lazy", "mason" },
 })
