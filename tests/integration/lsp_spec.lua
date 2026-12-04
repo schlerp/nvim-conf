@@ -93,7 +93,7 @@ describe("lsp", function()
         assert.are.same({ ty = true, ruff = false }, hover)
     end)
 
-    it("ty is configured to check open files and skip syntax errors", function()
+    it("ty is configured to check the workspace and skip syntax errors", function()
         nvim:edit(fixtures .. "sample.py")
         local settings = nvim:wait_for(
             [[
@@ -103,9 +103,51 @@ describe("lsp", function()
             30000
         )
         assert.are.same(
-            { diagnosticMode = "openFilesOnly", showSyntaxErrors = false },
+            { diagnosticMode = "workspace", showSyntaxErrors = false },
             settings
         )
+    end)
+
+    describe("ty across a project", function()
+        local project = fixtures .. "pyproject/pkg/"
+
+        -- references to greet() in a file that has never been opened
+        it("finds references in files that are not open", function()
+            nvim:edit(project .. "a.py")
+            local files = nvim:wait_for(
+                [[
+                local client = vim.lsp.get_clients({ bufnr = 0, name = "ty" })[1]
+                if not client then return nil end
+                local params = vim.lsp.util.make_position_params(0, client.offset_encoding)
+                params.position = { line = 0, character = 4 } -- `greet`
+                params.context = { includeDeclaration = false }
+                local res = client:request_sync("textDocument/references", params, 5000, 0)
+                local files = {}
+                for _, loc in ipairs(res and res.result or {}) do
+                    table.insert(files, vim.fn.fnamemodify(vim.uri_to_fname(loc.uri), ":t"))
+                end
+                return vim.tbl_contains(files, "b.py") and files or nil
+                ]],
+                30000
+            )
+            assert.is_not_nil(files, "no reference to greet() found in b.py")
+        end)
+
+        -- diagnosticMode = "workspace": errors in files that are not open
+        it("reports type errors in files that are not open", function()
+            nvim:edit(project .. "a.py")
+            local message = nvim:wait_for(
+                [[
+                local b = vim.fn.bufadd(...)
+                for _, d in ipairs(vim.diagnostic.get(b)) do
+                    if d.source == "ty" then return d.message end
+                end
+                ]],
+                30000,
+                project .. "b.py"
+            )
+            assert.is_not_nil(message, "no ty diagnostic for unopened b.py")
+        end)
     end)
 
     it("reports ty type errors in python", function()
