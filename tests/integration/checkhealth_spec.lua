@@ -14,6 +14,23 @@ describe("checkhealth", function()
     end)
     after_each(function() nvim:stop() end)
 
+    it("every Mason package the config asks for exists and is installed", function()
+        local problems = nvim:lua([[
+            local registry = require("mason-registry")
+            local to_package = require("mason-lspconfig").get_mappings().lspconfig_to_package
+            local problems = {}
+            for _, name in ipairs(require("core.lsp.mason_tools").packages(require("core.langs.init"), to_package)) do
+                if not registry.has_package(name) then
+                    table.insert(problems, "unknown package: " .. name)
+                elseif not registry.get_package(name):is_installed() then
+                    table.insert(problems, "not installed: " .. name)
+                end
+            end
+            return problems
+        ]])
+        assert.are.same({}, problems)
+    end)
+
     for _, check in ipairs({ "lazy", "mason", "vim.lsp" }) do
         it(check .. " has no errors", function()
             local errors = nvim:lua(
