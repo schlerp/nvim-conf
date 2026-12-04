@@ -1,7 +1,5 @@
-local runtime_path = vim.split(package.path, ";")
-table.insert(runtime_path, "lua/?.lua")
-table.insert(runtime_path, "lua/?/init.lua")
-
+-- Neovim runtime and plugin types come from lazydev.nvim (plugins/lsp.lua),
+-- which adds them to lua_ls only when editing Neovim config/plugin code.
 ---@type LanguageDefinition
 local M = {
     lang_name = "lua",
@@ -22,17 +20,15 @@ local M = {
                 settings = {
                     Lua = {
                         diagnostics = {
-                            globals = { "vim", "use" },
+                            globals = { "vim" },
                         },
                         telemetry = {
                             enable = false,
                         },
                         runtime = {
                             version = "LuaJIT",
-                            path = runtime_path,
                         },
                         workspace = {
-                            library = vim.api.nvim_get_runtime_file("", true),
                             checkThirdParty = false,
                         },
                     },

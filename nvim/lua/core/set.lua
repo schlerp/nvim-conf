@@ -1,8 +1,5 @@
 local opt = vim.opt
 local g = vim.g
-local cmd = vim.cmd
-
-vim.opt.termguicolors = true
 
 -- disable builtin plugins
 g.loaded_gzip = 1
@@ -80,9 +77,7 @@ opt.sidescroll = 1
 opt.fillchars = { eob = " " }
 
 -- highlight yanked text for 200ms using the "Visual" highlight group
-cmd([[
-    augroup highlight_yank
-    autocmd!
-    au TextYankPost * silent! lua vim.highlight.on_yank({higroup="Visual", timeout=200})
-    augroup END
-]])
+vim.api.nvim_create_autocmd("TextYankPost", {
+    group = vim.api.nvim_create_augroup("highlight_yank", { clear = true }),
+    callback = function() vim.hl.on_yank({ higroup = "Visual", timeout = 200 }) end,
+})

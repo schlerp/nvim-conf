@@ -30,7 +30,6 @@ return {
                 return vim.g.lazydev_enabled == nil and true or vim.g.lazydev_enabled
             end,
         },
-        event = "VeryLazy",
     },
 
     -- linters, from each language's `linters`
