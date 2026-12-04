@@ -48,45 +48,32 @@ local report = nvim:lua([[
     local registry = require("mason-registry")
     registry.refresh()
     local to_package = require("mason-lspconfig").get_mappings().lspconfig_to_package
+    local names = require("core.lsp.mason_tools").packages(require("core.langs.init"), to_package)
 
-    local names, seen = {}, {}
-    local function add(name)
-        if name and not seen[name] then
-            seen[name] = true
-            table.insert(names, name)
-        end
-    end
-    for _, def in pairs(require("core.langs.init")) do
-        for _, tool in ipairs(def.linters) do add(tool) end
-        for _, tool in ipairs(def.formatters) do add(tool) end
-        for _, server in ipairs(def.lsp_servers) do add(to_package[server.lsp_name] or server.lsp_name) end
-        for _, tool in ipairs(def.extra_mason or {}) do add(tool) end
-    end
-
-    local lines, pending = {}, {}
+    local lines, running = {}, 0
     for _, name in ipairs(names) do
         if not registry.has_package(name) then
             table.insert(lines, "unknown package: " .. name)
         else
             local pkg = registry.get_package(name)
             if not pkg:is_installed() then
-                pkg:install()
-                pending[name] = pkg
+                running = running + 1
+                local stderr = {}
+                local handle = pkg:install()
+                handle:on("stderr", function(chunk) table.insert(stderr, chunk) end)
+                handle:once("closed", function()
+                    running = running - 1
+                    if not pkg:is_installed() then
+                        table.insert(lines, ("failed to install %s: %s"):format(
+                            name, vim.trim(table.concat(stderr))))
+                    end
+                end)
             end
         end
     end
-    vim.wait(900000, function()
-        for name, pkg in pairs(pending) do
-            if pkg:is_installed() then
-                pending[name] = nil
-            elseif not pkg:is_installing() then
-                table.insert(lines, "failed to install: " .. name)
-                pending[name] = nil
-            end
-        end
-        return next(pending) == nil
-    end, 1000)
-    for name in pairs(pending) do table.insert(lines, "timed out: " .. name) end
+    if not vim.wait(900000, function() return running == 0 end, 500) then
+        table.insert(lines, ("timed out with %d installs running"):format(running))
+    end
     return lines
 ]])
 io.stdout:write("==> mason tools\n")
