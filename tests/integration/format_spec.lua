@@ -10,6 +10,12 @@ local cases = {
         expected = 'x = {"a": 1}\n',
     },
     {
+        name = "python imports are organised",
+        ext = "py",
+        input = "import sys\nimport os\n\nprint(os, sys)\n",
+        expected = "import os\nimport sys\n\nprint(os, sys)\n",
+    },
+    {
         name = "typescript with prettier",
         ext = "ts",
         input = "const x = {a:1}\n",
