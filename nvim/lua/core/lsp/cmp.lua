@@ -4,7 +4,7 @@ local select_opts = { behavior = cmp.SelectBehavior.Select }
 
 cmp.setup({
     enabled = function()
-        local buftype = vim.api.nvim_buf_get_option(0, "buftype")
+        local buftype = vim.bo.buftype
         if buftype == "prompt" then return false end
         return true
     end,
