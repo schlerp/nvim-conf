@@ -24,8 +24,8 @@
 
 ---@class LanguageDefinition
 ---@field lang_name string The name of this language, eg. "lua"
----@field formatter_lang_name string? The name of this language for formatter.nvim (falls back to lang_name if not set), eg. "lua"
----@field formatters string[] An array of functions that initialise formatters
+---@field filetypes? string[] Vim filetypes this definition covers (defaults to { lang_name })
+---@field formatters string[] conform.nvim formatter names, run on save in this order
 ---@field linters string[] An array of linter names (strings)
 ---@field lsp_servers LspServerDefinition[] An array of LspServerDefinitions
 ---@field extra_mason? string[] An array of extra tools to install with mason

@@ -3,7 +3,7 @@ local M = {
     lang_name = "python",
 
     formatters = {
-        "ruff",
+        "ruff_format",
     },
 
     linters = {},

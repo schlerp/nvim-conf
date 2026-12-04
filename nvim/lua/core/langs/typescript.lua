@@ -2,7 +2,9 @@
 local M = {
     lang_name = "typescript",
 
-    formatters = {},
+    filetypes = { "typescript", "typescriptreact", "javascript", "javascriptreact" },
+
+    formatters = { "prettier" },
 
     linters = {
         "eslint",

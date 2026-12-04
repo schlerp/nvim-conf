@@ -17,7 +17,6 @@ local M = {
         },
     },
 
-    formatter_lang_name = "html",
     treesitter_lang = "html",
 }
 
