@@ -53,7 +53,10 @@ end
 ---@param code string Lua chunk; `...` holds the extra args
 ---@return any
 function Child:lua(code, ...)
-    return vim.rpcrequest(self.chan, "nvim_exec_lua", code, { ... })
+    local result = vim.rpcrequest(self.chan, "nvim_exec_lua", code, { ... })
+    -- a nil result arrives over RPC as vim.NIL, which is truthy
+    if result == vim.NIL then return nil end
+    return result
 end
 
 --- Run Lua in the child repeatedly until it returns a truthy value.
@@ -64,8 +67,8 @@ function Child:wait_for(code, timeout, ...)
     local args = { ... }
     local result
     local ok = vim.wait(timeout or self.timeout, function()
-        result = vim.rpcrequest(self.chan, "nvim_exec_lua", code, args)
-        return result
+        result = self:lua(code, unpack(args))
+        return result ~= nil and result ~= false
     end, 200)
     return ok and result or nil
 end
