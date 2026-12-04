@@ -106,6 +106,8 @@ return {
                 ["<CR>"] = { "confirm", mode = { "n", "i" } },
                 ["<Down>"] = { "list_down", mode = { "i", "n" } },
                 ["<Esc>"] = "cancel",
+                -- snacks documents action lists here; its type says string
+                ---@diagnostic disable-next-line: assign-type-mismatch
                 ["<S-CR>"] = { { "pick_win", "jump" }, mode = { "n", "i" } },
                 ["<S-Tab>"] = { "select_and_prev", mode = { "i", "n" } },
                 ["<Tab>"] = { "select_and_next", mode = { "i", "n" } },
@@ -161,6 +163,8 @@ return {
                 ["<CR>"] = "confirm",
                 ["<Down>"] = "list_down",
                 ["<Esc>"] = "cancel",
+                -- snacks documents action lists here; its type says string
+                ---@diagnostic disable-next-line: assign-type-mismatch
                 ["<S-CR>"] = { { "pick_win", "jump" } },
                 ["<S-Tab>"] = { "select_and_prev", mode = { "n", "x" } },
                 ["<Tab>"] = { "select_and_next", mode = { "n", "x" } },
