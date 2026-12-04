@@ -12,14 +12,27 @@ local M = {}
 local Child = {}
 Child.__index = Child
 
----@param opts? { timeout?: integer, env?: table<string, string> }
+-- In an --embed child, stdout is the RPC channel. lazy.nvim prints install
+-- progress with io.write when no UI is attached, which corrupts the channel
+-- and leaves the parent waiting forever; send io.write to stderr instead.
+local REDIRECT_IO_WRITE = "lua io.write = function(...) return io.stderr:write(...) end"
+
+---@param opts? { timeout?: integer, env?: table<string, string>, show_output?: boolean }
 ---@return TestChild
 function M.start(opts)
     opts = opts or {}
-    local chan = vim.fn.jobstart({ "nvim", "--embed", "--headless" }, {
-        rpc = true,
-        env = opts.env,
-    })
+    local chan = vim.fn.jobstart(
+        { "nvim", "--embed", "--headless", "--cmd", REDIRECT_IO_WRITE },
+        {
+            rpc = true,
+            env = opts.env,
+            -- show_output: pass the child's stderr (e.g. lazy's progress) through
+            on_stderr = opts.show_output and function(_, data)
+                local text = table.concat(data, "\n")
+                if text ~= "" then io.stderr:write(text) end
+            end or nil,
+        }
+    )
     assert(chan > 0, "failed to start child nvim")
     local self = setmetatable({ chan = chan, timeout = opts.timeout or 60000 }, Child)
     -- the first request blocks until startup (init.lua) has finished
