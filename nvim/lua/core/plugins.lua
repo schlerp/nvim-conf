@@ -35,15 +35,17 @@ local plugins = {
     },
 
     -- tree sitting
+    -- `main` branch: needs nvim 0.12+ and the tree-sitter CLI, and must not be
+    -- lazy-loaded (its FileType autocmd has to exist before the first buffer)
     {
         "nvim-treesitter/nvim-treesitter",
+        branch = "main",
+        lazy = false,
         build = ":TSUpdate",
         config = function() require("core.configs.treesitter") end,
         dependencies = {
-            "nvim-treesitter/nvim-treesitter-textobjects",
-            "RRethy/nvim-treesitter-textsubjects",
+            { "nvim-treesitter/nvim-treesitter-textobjects", branch = "main" },
         },
-        event = "VeryLazy",
     },
 
     -- gitsigns - git tools
