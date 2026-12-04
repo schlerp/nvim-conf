@@ -123,13 +123,6 @@ local plugins = {
         config = function() require("core.configs.formatter") end,
         event = "LspAttach",
     },
-
-    -- cursor line (underline instances of word under cursor)
-    {
-        "RRethy/vim-illuminate",
-        event = "LspAttach",
-        config = function() require("core.configs.illuminate") end,
-    },
 }
 
 if config.feature_config.use_scrollbars then
