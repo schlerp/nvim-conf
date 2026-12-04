@@ -96,6 +96,18 @@ describe("startup", function()
         assert.are.same({}, missing)
     end)
 
+    it("leaves out plugins whose feature flag is off", function()
+        -- the Makefile sets USE_KRAKEN=0
+        local present = nvim:lua([[
+            local lazy_config = require("lazy.core.config")
+            return {
+                in_spec = lazy_config.plugins["kraken.nvim"] ~= nil,
+                installed = vim.uv.fs_stat(lazy_config.options.root .. "/kraken.nvim") ~= nil,
+            }
+        ]])
+        assert.are.same({ in_spec = false, installed = false }, present)
+    end)
+
     it("defines the configured keymaps", function()
         local missing = nvim:lua([[
             local missing = {}
