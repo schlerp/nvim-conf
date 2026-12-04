@@ -24,11 +24,12 @@ end
 step(
     "plugins",
     [[
+    -- install plugins that are missing (new ones honour their `version`),
+    -- then pin everything to the lockfile
+    require("lazy").install({ wait = true, show = false })
     local lock = vim.fn.stdpath("config") .. "/lazy-lock.json"
     if vim.uv.fs_stat(lock) then
         require("lazy").restore({ wait = true, show = false })
-    else
-        require("lazy").sync({ wait = true, show = false })
     end
     require("lazy").load({ plugins = vim.tbl_keys(require("lazy.core.config").plugins) })
     ]]
