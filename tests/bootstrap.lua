@@ -37,8 +37,20 @@ step(
     elseif vim.uv.fs_stat(lock) then
         require("lazy").restore({ wait = true, show = false })
     end
-    require("lazy").load({ plugins = vim.tbl_keys(require("lazy.core.config").plugins) })
     ]]
+)
+
+-- `plugins`/`update` stop here: plugin sources are all the type check needs,
+-- and loading plugins runs their setup (parser installs, Mason, copilot, ...)
+if arg[1] == "plugins" or arg[1] == "update" then
+    nvim:stop()
+    io.stdout:write("==> done (plugins only)\n")
+    return
+end
+
+step(
+    "load plugins",
+    [[require("lazy").load({ plugins = vim.tbl_keys(require("lazy.core.config").plugins) })]]
 )
 
 -- blink.cmp downloads its prebuilt fuzzy matcher on first setup; fetch it now
@@ -57,12 +69,6 @@ step(
     if failure then error(failure) end
     ]]
 )
-
-if arg[1] == "plugins" or arg[1] == "update" then
-    nvim:stop()
-    io.stdout:write("==> done (plugins only)\n")
-    return
-end
 
 -- install Mason tools (run_on_start is off in the config, so trigger it)
 -- Installs each package directly (MasonToolsInstallSync hangs forever when a
