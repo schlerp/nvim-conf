@@ -55,6 +55,29 @@ describe("lsp", function()
         end
     end)
 
+    -- the Neovim runtime types come from lazydev (lua.lua no longer lists
+    -- them): it answers lua_ls's workspace/configuration requests with a
+    -- library that includes $VIMRUNTIME
+    it("lazydev gives lua_ls the Neovim runtime library", function()
+        nvim:edit(vim.env.XDG_CONFIG_HOME .. "/nvim/lua/core/set.lua")
+        local library = nvim:wait_for(
+            [[
+            local client = vim.lsp.get_clients({ bufnr = 0, name = "lua_ls" })[1]
+            local ok, workspace = pcall(require, "lazydev.workspace")
+            if not client or not ok then return nil end
+            local ws = workspace.get(client.id, client.root_dir)
+            local lib = ws and vim.tbl_get(ws.settings or {}, "Lua", "workspace", "library")
+            for _, path in ipairs(lib or {}) do
+                if vim.startswith(vim.fs.normalize(path), vim.fs.normalize(vim.env.VIMRUNTIME)) then
+                    return lib
+                end
+            end
+            ]],
+            30000
+        )
+        assert.is_not_nil(library, "VIMRUNTIME not in lazydev's lua_ls library")
+    end)
+
     it("reports ty type errors in python", function()
         nvim:edit(fixtures .. "sample.py")
         local found = nvim:wait_for(
