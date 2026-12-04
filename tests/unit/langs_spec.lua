@@ -14,6 +14,38 @@ local function lang_modules()
     return names
 end
 
+-- fields of vim.lsp.Config / vim.lsp.ClientConfig (:h vim.lsp.Config)
+local LSP_CONFIG_KEYS = {}
+for _, key in ipairs({
+    "cmd",
+    "cmd_cwd",
+    "cmd_env",
+    "detached",
+    "filetypes",
+    "root_markers",
+    "root_dir",
+    "reuse_client",
+    "settings",
+    "init_options",
+    "capabilities",
+    "handlers",
+    "commands",
+    "on_init",
+    "on_attach",
+    "on_exit",
+    "on_error",
+    "before_init",
+    "name",
+    "offset_encoding",
+    "flags",
+    "trace",
+    "workspace_folders",
+    "workspace_required",
+    "get_language_id",
+}) do
+    LSP_CONFIG_KEYS[key] = true
+end
+
 local function is_string_list(value)
     if type(value) ~= "table" then return false end
     for _, item in ipairs(value) do
@@ -42,6 +74,22 @@ describe("language definitions", function()
                 for _, server in ipairs(def.lsp_servers) do
                     assert.are.equal("string", type(server.lsp_name))
                     assert.are.equal("table", type(server.lsp_settings))
+                end
+            end)
+
+            -- lsp_settings goes straight into vim.lsp.config(); anything else
+            -- (e.g. server settings at the top level) is silently ignored
+            it("uses only vim.lsp.config keys in lsp_settings", function()
+                for _, server in ipairs(def.lsp_servers) do
+                    for key in pairs(server.lsp_settings) do
+                        assert.is_true(
+                            LSP_CONFIG_KEYS[key] == true,
+                            ("%s: unknown key %q (server settings go under `settings`)"):format(
+                                server.lsp_name,
+                                key
+                            )
+                        )
+                    end
                 end
             end)
 
