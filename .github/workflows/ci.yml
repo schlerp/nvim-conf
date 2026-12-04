@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: stylua
+        uses: JohnnyMorganz/stylua-action@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: latest
+          args: --check nvim tests
+      - uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: luajit-2.1
+      - uses: leafo/gh-actions-luarocks@v6
+      - name: luacheck
+        run: |
+          luarocks install luacheck
+          luacheck nvim tests
+
+  commits:
+    name: Conventional commit subjects
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check every commit in the PR
+        run: |
+          pattern='^(feat|fix|refactor|perf|test|ci|docs|chore|style)(\(.+\))?!?: .+'
+          bad=0
+          while read -r sha subject; do
+            if ! [[ "$subject" =~ $pattern ]]; then
+              echo "::error::$sha does not follow conventional commits: $subject"
+              bad=1
+            fi
+          done < <(git log --no-merges --format='%h %s' \
+            "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}")
+          exit $bad
+
+  typecheck:
+    name: Type check (lua-language-server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rhysd/action-setup-vim@v1.6.1
+        with:
+          neovim: true
+          version: stable
+      - name: Install lua-language-server
+        run: |
+          version=3.19.2
+          mkdir -p "$HOME/.local/lua-language-server"
+          curl -fsSL "https://github.com/LuaLS/lua-language-server/releases/download/${version}/lua-language-server-${version}-linux-x64.tar.gz" \
+            | tar -xz -C "$HOME/.local/lua-language-server"
+          echo "$HOME/.local/lua-language-server/bin" >> "$GITHUB_PATH"
+      - name: Cache plugins
+        uses: actions/cache@v6
+        with:
+          path: .tests/data/nvim/lazy
+          key: nvim-plugins-${{ runner.os }}-${{ hashFiles('nvim/lazy-lock.json') }}
+      - run: make typecheck
+
+  test-unit:
+    name: Unit tests (nvim ${{ matrix.nvim }})
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.nvim == 'nightly' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        nvim: [stable, nightly]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rhysd/action-setup-vim@v1.6.1
+        with:
+          neovim: true
+          version: ${{ matrix.nvim }}
+      - uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: luajit-2.1
+      - uses: leafo/gh-actions-luarocks@v6
+      - name: Install busted and nlua
+        run: luarocks --local --lua-version=5.1 install busted && luarocks --local --lua-version=5.1 install nlua
+      - run: make test-unit
+
+  test-integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rhysd/action-setup-vim@v1.6.1
+        with:
+          neovim: true
+          version: stable
+      - uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: luajit-2.1
+      - uses: leafo/gh-actions-luarocks@v6
+      - name: Install busted and nlua
+        run: luarocks --local --lua-version=5.1 install busted && luarocks --local --lua-version=5.1 install nlua
+      # toolchains Mason needs to build/install the language tools
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      # nvim-treesitter `main` needs tree-sitter CLI 0.26+, newer than apt's
+      - name: Install tree-sitter CLI
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/tree-sitter/tree-sitter/releases/download/v0.27.2/tree-sitter-linux-x64.gz \
+            | gunzip > "$HOME/.local/bin/tree-sitter"
+          chmod +x "$HOME/.local/bin/tree-sitter"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Cache plugins, Mason packages and parsers
+        uses: actions/cache@v6
+        with:
+          path: .tests/data
+          key: nvim-test-${{ runner.os }}-${{ hashFiles('nvim/lazy-lock.json', 'nvim/lua/core/langs/*.lua') }}
+          restore-keys: nvim-test-${{ runner.os }}-
+      - run: make test-integration
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nvim-logs
+          path: |
+            .tests/state/nvim/*.log
+            .tests/state/nvim/lazy/
+            .tests/deps.log
+          if-no-files-found: ignore
