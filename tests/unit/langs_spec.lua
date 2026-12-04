@@ -111,6 +111,25 @@ describe("language definitions", function()
         end
     end)
 
+    it("enables every built-in language when there is no config/langs.lua", function()
+        local core_config = require("core.config")
+        local saved = core_config.lang_config
+        core_config.lang_config = nil
+        package.loaded["core.langs.init"] = nil
+        local ok, loaded = pcall(require, "core.langs.init")
+        core_config.lang_config = saved
+        package.loaded["core.langs.init"] = nil
+        assert.is_true(ok, tostring(loaded))
+        local names = vim.tbl_keys(loaded)
+        table.sort(names)
+        local expected = {}
+        for _, module in ipairs(lang_modules()) do
+            table.insert(expected, require("core.langs." .. module).lang_name)
+        end
+        table.sort(expected)
+        assert.are.same(expected, names)
+    end)
+
     it("loads the enabled languages keyed by lang_name", function()
         local loaded = require("core.langs.init")
         for name, def in pairs(loaded) do
