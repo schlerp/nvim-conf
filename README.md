@@ -98,6 +98,7 @@ A weekly workflow updates the plugins and opens a pull request with the new lock
 Commit subjects follow [conventional commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, ...), which CI checks.
 Pushing a `v*` tag creates a GitHub release whose notes list every commit since the previous tag, grouped by type (see `cliff.toml`).
 Merge pull requests with "Rebase and merge" so each commit appears in the notes.
+See [RELEASE.md](RELEASE.md) for how to cut a release.
 
 ## Authors
 

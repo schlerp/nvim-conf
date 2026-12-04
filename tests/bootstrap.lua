@@ -6,7 +6,7 @@
 package.path = "tests/?.lua;" .. package.path
 local child = require("child")
 
-local nvim = child.start({ timeout = 600000 })
+local nvim = child.start({ timeout = 600000, show_output = true })
 
 local function step(name, ...)
     local args = { ... }
