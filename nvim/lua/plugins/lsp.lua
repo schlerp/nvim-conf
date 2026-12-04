@@ -1,5 +1,5 @@
 return {
-    -- LSP servers, Mason tools and completion (see core/lsp/)
+    -- LSP servers and Mason tools (see core/lsp/)
     {
         "neovim/nvim-lspconfig",
         event = { "BufReadPre", "BufNewFile" },
@@ -11,9 +11,8 @@ return {
             { "mason-org/mason.nvim" },
             { "mason-org/mason-lspconfig.nvim" },
             { "WhoIsSethDaniel/mason-tool-installer.nvim" },
-            { "hrsh7th/nvim-cmp" },
-            { "hrsh7th/cmp-nvim-lsp" },
-            { "onsails/lspkind.nvim" },
+            -- loaded first so its LSP capabilities apply to every server
+            { "saghen/blink.cmp" },
         },
     },
 

@@ -47,7 +47,7 @@ require("noice").setup({
     popupmenu = {
         enabled = true, -- enables the Noice popupmenu UI
         ---@type 'nui'|'cmp'
-        backend = "cmp", -- backend to use to show regular cmdline completions
+        backend = "nui", -- backend to use to show regular cmdline completions
         ---@type NoicePopupmenuItemKind|false
         -- Icons for completion item kinds (see defaults at noice.config.icons.kinds)
         kind_icons = {}, -- set to `false` to disable icons
@@ -132,8 +132,6 @@ require("noice").setup({
             ["vim.lsp.util.convert_input_to_markdown_lines"] = false,
             -- override the lsp markdown formatter with Noice
             ["vim.lsp.util.stylize_markdown"] = false,
-            -- override cmp documentation with Noice (needs the other options to work)
-            ["cmp.entry.get_documentation"] = false,
         },
         hover = {
             enabled = true,

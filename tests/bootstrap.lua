@@ -35,6 +35,23 @@ step(
     ]]
 )
 
+-- blink.cmp downloads its prebuilt fuzzy matcher on first setup; fetch it now
+-- so the first test run does not race the download
+step(
+    "blink.cmp fuzzy matcher",
+    [[
+    local ok, download = pcall(require, "blink.cmp.fuzzy.download")
+    if not ok then return end
+    local done, failure = false, nil
+    download.ensure_downloaded(function(err)
+        failure = err
+        done = true
+    end)
+    vim.wait(300000, function() return done end, 200)
+    if failure then error(failure) end
+    ]]
+)
+
 if arg[1] == "plugins" then
     nvim:stop()
     io.stdout:write("==> done (plugins only)\n")
