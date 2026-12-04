@@ -12,13 +12,15 @@ local M = {
         {
             lsp_name = "rust_analyzer",
             lsp_settings = {
-                ["rust-analyzer"] = {
-                    checkOnSave = {
-                        command = "clippy",
-                    },
-                    cargo = {
-                        extraEnv = { CARGO_PROFILE_RUST_ANALYZER_INHERITS = "dev" },
-                        extraArgs = { "--profile", "rust-analyzer" },
+                settings = {
+                    ["rust-analyzer"] = {
+                        check = {
+                            command = "clippy",
+                        },
+                        cargo = {
+                            extraEnv = { CARGO_PROFILE_RUST_ANALYZER_INHERITS = "dev" },
+                            extraArgs = { "--profile", "rust-analyzer" },
+                        },
                     },
                 },
             },
