@@ -1,0 +1,12 @@
+return {
+    _all = {
+        helper = "tests/helper.lua",
+        verbose = true,
+    },
+    unit = {
+        ROOT = { "tests/unit" },
+    },
+    integration = {
+        ROOT = { "tests/integration" },
+    },
+}

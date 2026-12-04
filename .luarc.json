@@ -1,12 +1,16 @@
 {
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
   "runtime.version": "LuaJIT",
   "runtime.path": [
-    "./lua/?.lua",
-    "./lua/?/init.lua"
+    "lua/?.lua",
+    "lua/?/init.lua"
   ],
   "diagnostics.globals": ["vim"],
+  "diagnostics.disable": ["missing-fields"],
   "workspace.checkThirdParty": false,
   "workspace.library": [
-    "./lua"
+    "$VIMRUNTIME",
+    "${3rd}/luv/library",
+    "../.tests/data/nvim/lazy"
   ]
 }
