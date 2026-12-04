@@ -44,10 +44,19 @@ describe("startup", function()
     it("can require every module in the config", function()
         local failures = nvim:lua([[
             local root = vim.fn.stdpath("config") .. "/lua/"
+            local features = require("core.config").feature_config
+            -- configs for optional plugins can only load when the feature is on
+            local skip = {
+                types = true,
+                ["core.configs.kraken"] = not features.use_kraken,
+                ["core.configs.copilot"] = not features.use_copilot,
+                ["core.configs.scrollbar"] = not features.use_scrollbars,
+                ["core.configs.alpha"] = not features.use_start_page,
+            }
             local failures = {}
             for _, file in ipairs(vim.fn.globpath(root, "**/*.lua", false, true)) do
                 local module = file:sub(#root + 1):gsub("%.lua$", ""):gsub("/init$", ""):gsub("/", ".")
-                if module ~= "types" then
+                if not skip[module] then
                     local ok, err = pcall(require, module)
                     if not ok then table.insert(failures, module .. ": " .. tostring(err)) end
                 end
