@@ -1,71 +1,53 @@
 local M = {}
 
+--- Run git in the current directory and return its trimmed stdout
+---@param args string[]
+---@return string output empty string when git fails
+local function git(args)
+    local cmd = vim.list_extend({ "git" }, args)
+    local ok, result = pcall(
+        function() return vim.system(cmd, { text = true }):wait() end
+    )
+    if not ok or result.code ~= 0 then return "" end
+    return vim.trim(result.stdout or "")
+end
+
 --- Get the current git branch name
----@returns string
+---@return string branch empty string when not in a repo
 local function get_current_git_branch()
-    local handle = io.popen("git rev-parse --abbrev-ref HEAD 2> /dev/null")
-    if handle then
-        local branch_name = handle:read("*l")
-        handle:close()
-        if branch_name then
-            return branch_name
-        else
-            return "" -- Return empty string if no branch name found
-        end
-    else
-        return "" -- Return empty string if command fails
-    end
+    return git({ "rev-parse", "--abbrev-ref", "HEAD" })
 end
 
---- Get the current git branch name
----@returns string
+--- Get the default branch of the `origin` remote
+---@return string branch empty string when it cannot be found
 local function get_default_git_branch()
-    local handle =
-        io.popen("git symbolic-ref refs/remotes/origin/HEAD | cut -d '/' -f4")
-    if handle then
-        local branch_name = handle:read("*l")
-        handle:close()
-        if branch_name then
-            return branch_name
-        else
-            return "" -- Return empty string if no branch name found
-        end
-    else
-        return "" -- Return empty string if command fails
-    end
+    -- e.g. "origin/main" or "origin/release/2.0"
+    local ref = git({ "rev-parse", "--abbrev-ref", "origin/HEAD" })
+    return (ref:gsub("^origin/", ""))
 end
 
---- Build config to open lines in current branch
----@returns snacks.gitbrowse.Config
-function M.build_gitbrows_config(in_current_branch, is_visual)
-    -- set defaults
+--- Build the snacks.gitbrowse config for the current file
+---@param in_current_branch? boolean link to the current branch (default) or the default branch
+---@param is_visual? boolean link to the visually selected lines
+---@return snacks.gitbrowse.Config
+function M.build_gitbrowse_config(in_current_branch, is_visual)
     if in_current_branch == nil then in_current_branch = true end
     if is_visual == nil then is_visual = false end
 
-    -- get the current visual selection lines if visual mode
-    local start_line = nil
-    local end_line = nil
-    if is_visual == true then
-        start_line = vim.fn.line("v") -- Get the starting line of the visual selection
-        end_line = vim.fn.line(".") -- Get the ending line of the visual selection
+    local start_line, end_line
+    if is_visual then
+        start_line = vim.fn.line("v")
+        end_line = vim.fn.line(".")
         if start_line > end_line then
-            start_line, end_line = end_line, start_line -- Swap if necessary
+            start_line, end_line = end_line, start_line
         end
     end
 
-    -- get the branch
-    local branch
-    if in_current_branch == true then
-        branch = get_current_git_branch()
-    else
-        branch = get_default_git_branch()
-    end
-
-    -- build the config
     return {
         notify = true,
         what = "file",
-        branch = branch,
+        branch = in_current_branch and get_current_git_branch()
+            or get_default_git_branch(),
         line_start = start_line,
         line_end = end_line,
     }
