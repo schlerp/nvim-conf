@@ -12,6 +12,7 @@ concurrency:
 jobs:
   lint:
     name: Lint and format
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -32,6 +33,7 @@ jobs:
 
   commits:
     name: Conventional commit subjects
+    timeout-minutes: 20
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -51,31 +53,9 @@ jobs:
             "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}")
           exit $bad
 
-  typecheck:
-    name: Type check (lua-language-server)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: rhysd/action-setup-vim@v1.6.1
-        with:
-          neovim: true
-          version: stable
-      - name: Install lua-language-server
-        run: |
-          version=3.19.2
-          mkdir -p "$HOME/.local/lua-language-server"
-          curl -fsSL "https://github.com/LuaLS/lua-language-server/releases/download/${version}/lua-language-server-${version}-linux-x64.tar.gz" \
-            | tar -xz -C "$HOME/.local/lua-language-server"
-          echo "$HOME/.local/lua-language-server/bin" >> "$GITHUB_PATH"
-      - name: Cache plugins
-        uses: actions/cache@v6
-        with:
-          path: .tests/data/nvim/lazy
-          key: nvim-plugins-${{ runner.os }}-${{ hashFiles('nvim/lazy-lock.json') }}
-      - run: make typecheck
-
   test-unit:
     name: Unit tests (nvim ${{ matrix.nvim }})
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.nvim == 'nightly' }}
     strategy:
@@ -97,7 +77,8 @@ jobs:
       - run: make test-unit
 
   test-integration:
-    name: Integration tests
+    name: Integration tests and type check
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -133,7 +114,17 @@ jobs:
           path: .tests/data
           key: nvim-test-${{ runner.os }}-${{ hashFiles('nvim/lazy-lock.json', 'nvim/lua/core/langs/*.lua') }}
           restore-keys: nvim-test-${{ runner.os }}-
+      - name: Install lua-language-server
+        run: |
+          version=3.19.2
+          mkdir -p "$HOME/.local/lua-language-server"
+          curl -fsSL "https://github.com/LuaLS/lua-language-server/releases/download/${version}/lua-language-server-${version}-linux-x64.tar.gz" \
+            | tar -xz -C "$HOME/.local/lua-language-server"
+          echo "$HOME/.local/lua-language-server/bin" >> "$GITHUB_PATH"
       - run: make test-integration
+      # needs the plugin sources, which the integration setup already installed
+      - name: Type check (lua-language-server)
+        run: make typecheck
       - name: Upload logs on failure
         if: failure()
         uses: actions/upload-artifact@v7
