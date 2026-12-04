@@ -78,6 +78,36 @@ describe("lsp", function()
         assert.is_not_nil(library, "VIMRUNTIME not in lazydev's lua_ls library")
     end)
 
+    it("python hover comes from ty, not ruff", function()
+        nvim:edit(fixtures .. "sample.py")
+        local hover = nvim:wait_for(
+            [[
+            local by_name = {}
+            for _, client in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
+                by_name[client.name] = client.server_capabilities.hoverProvider and true or false
+            end
+            return by_name.ty ~= nil and by_name.ruff ~= nil and by_name
+            ]],
+            30000
+        )
+        assert.are.same({ ty = true, ruff = false }, hover)
+    end)
+
+    it("ty is configured to check open files and skip syntax errors", function()
+        nvim:edit(fixtures .. "sample.py")
+        local settings = nvim:wait_for(
+            [[
+            local client = vim.lsp.get_clients({ bufnr = 0, name = "ty" })[1]
+            return client and client.settings.ty
+            ]],
+            30000
+        )
+        assert.are.same(
+            { diagnosticMode = "openFilesOnly", showSyntaxErrors = false },
+            settings
+        )
+    end)
+
     it("reports ty type errors in python", function()
         nvim:edit(fixtures .. "sample.py")
         local found = nvim:wait_for(
