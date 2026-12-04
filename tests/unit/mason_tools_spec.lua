@@ -42,6 +42,13 @@ describe("mason_tools.packages", function()
         assert.are.same({ "typescript-language-server" }, packages)
     end)
 
+    it("maps conform formatter names to their Mason package", function()
+        local packages = mason_tools.packages({
+            py = lang({ formatters = { "ruff_organize_imports", "ruff_format" } }),
+        }, {})
+        assert.are.same({ "ruff" }, packages)
+    end)
+
     it("leaves out tools Mason does not install", function()
         local packages = mason_tools.packages({
             rust = lang({ formatters = { "rustfmt" }, linters = { "eslint" } }),

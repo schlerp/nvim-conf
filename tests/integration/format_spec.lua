@@ -10,6 +10,26 @@ local cases = {
         expected = 'x = {"a": 1}\n',
     },
     {
+        name = "typescript with prettier",
+        ext = "ts",
+        input = "const x = {a:1}\n",
+        expected = "const x = { a: 1 };\n",
+    },
+    {
+        -- the bash lang def covers the "sh" filetype; shfmt never ran before
+        name = "shell with shfmt",
+        ext = "sh",
+        input = "if true; then\necho hi\nfi\n",
+        -- conform passes 'shiftwidth'/'expandtab' (4 spaces) to shfmt
+        expected = "if true; then\n    echo hi\nfi\n",
+    },
+    {
+        name = "trailing whitespace is trimmed",
+        ext = "lua",
+        input = "local x = 1   \nreturn x\n",
+        expected = "local x = 1\nreturn x\n",
+    },
+    {
         name = "lua with stylua",
         ext = "lua",
         input = "local x = {  1,2 }\nreturn x\n",

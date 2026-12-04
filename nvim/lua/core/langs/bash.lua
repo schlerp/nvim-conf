@@ -2,7 +2,8 @@
 local M = {
     lang_name = "bash",
 
-    formatter_lang_name = "sh",
+    -- Neovim's filetype for *.sh is "sh"
+    filetypes = { "sh", "bash" },
 
     formatters = {
         "shfmt",

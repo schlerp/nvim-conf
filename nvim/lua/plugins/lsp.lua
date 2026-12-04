@@ -38,10 +38,11 @@ return {
         event = "LspAttach",
     },
 
-    -- formatters, from each language's `formatters`
+    -- format on save, from each language's `formatters`
     {
-        "mhartington/formatter.nvim",
-        config = function() require("core.configs.formatter") end,
-        event = "LspAttach",
+        "stevearc/conform.nvim",
+        event = "BufWritePre",
+        cmd = { "ConformInfo", "Format" },
+        config = function() require("core.configs.conform") end,
     },
 }

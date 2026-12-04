@@ -10,12 +10,20 @@ M.external_tools = {
     eslint = true,
 }
 
+-- conform formatter names that come from a differently named Mason package
+M.tool_packages = {
+    ruff_format = "ruff",
+    ruff_organize_imports = "ruff",
+    ruff_fix = "ruff",
+}
+
 ---@param lang_configs table<string, LanguageDefinition>
 ---@param lsp_to_package table<string, string> lspconfig name -> Mason package
 ---@return string[] packages sorted, without duplicates
 function M.packages(lang_configs, lsp_to_package)
     local seen, packages = {}, {}
     local function add(name)
+        name = M.tool_packages[name] or name
         if name and not seen[name] and not M.external_tools[name] then
             seen[name] = true
             table.insert(packages, name)

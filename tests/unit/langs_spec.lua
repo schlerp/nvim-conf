@@ -93,6 +93,13 @@ describe("language definitions", function()
                 end
             end)
 
+            it("lists filetypes as strings if set", function()
+                if def.filetypes ~= nil then
+                    assert.is_true(is_string_list(def.filetypes))
+                    assert.is_true(#def.filetypes > 0)
+                end
+            end)
+
             it("lists extra_mason as strings if set", function()
                 if def.extra_mason ~= nil then
                     assert.is_true(is_string_list(def.extra_mason))
