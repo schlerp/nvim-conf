@@ -61,7 +61,7 @@ Tools are installed with Mason; lspconfig server names (e.g. `lua_ls`) and confo
 
 ### Python
 
-[ty](https://docs.astral.sh/ty/) is the type checker and language server (hover, completion, go-to-definition), checking open files.
+[ty](https://docs.astral.sh/ty/) is the type checker and language server (hover, completion, go-to-definition, references), type checking every file in the project.
 [ruff](https://docs.astral.sh/ruff/) lints, organises imports and formats on save.
 
 ## Optional features
