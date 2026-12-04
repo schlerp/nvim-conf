@@ -43,6 +43,7 @@ commit_parsers = [
     { message = "^test", group = "<!-- 4 -->Tests" },
     { message = "^ci", group = "<!-- 5 -->CI" },
     { message = "^docs", group = "<!-- 6 -->Docs" },
-    { message = "^chore", group = "<!-- 7 -->Chores" },
-    { message = ".*", group = "<!-- 8 -->Other" },
+    { message = "^style", group = "<!-- 7 -->Style" },
+    { message = "^chore", group = "<!-- 8 -->Chores" },
+    { message = ".*", group = "<!-- 9 -->Other" },
 ]
